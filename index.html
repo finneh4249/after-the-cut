@@ -56,7 +56,7 @@
 
   <p class="kicker">After the Cut · for Australian restaurants</p>
   <h1>What the delivery apps actually leave you.</h1>
-  <p class="lede">Commission is charged on the full menu price, GST included, and then GST is charged on the commission. Most menu calculators miss both. Put one dish in and see what you really keep.</p>
+  <p class="lede">Commission is charged on the GST-inclusive menu price, and you claim the GST on it back. The GST you collected on the sale, you don't. Most calculators treat one of those two as free money, so their answer is neither your cash nor your margin. Put one dish in and see both.</p>
 
   <div class="grid">
     <div class="panel">
@@ -81,6 +81,13 @@
         <label for="orders">Delivery orders per month</label>
         <input id="orders" type="number" value="400" min="0" step="10">
       </div>
+      <div class="field">
+        <label style="display:flex;align-items:center;gap:9px;cursor:pointer">
+          <input id="gstreg" type="checkbox" checked style="width:16px;height:16px;accent-color:#9A3412">
+          <span style="font-size:14px;color:var(--body)">GST registered</span>
+        </label>
+        <p class="hint">Most venues turning over $75k or more are. It changes what you actually keep.</p>
+      </div>
     </div>
 
     <div class="panel">
@@ -89,15 +96,16 @@
       <p id="marginLine" class="sub">—</p>
 
       <div class="row"><span>Menu price</span><span id="rPrice">$0.00</span></div>
-      <div class="row"><span>Less GST collected</span><span id="rGst">–$0.00</span></div>
+      <div class="row"><span id="lblGst">Less GST collected (owed to the ATO)</span><span id="rGst">–$0.00</span></div>
       <div class="row"><span>Less commission</span><span id="rComm">–$0.00</span></div>
-      <div class="row"><span>Less GST on commission</span><span id="rCommGst">–$0.00</span></div>
+      <div class="row"><span id="lblCommGst">Commission GST (claimed back)</span><span id="rCommGst">$0.00</span></div>
       <div class="row"><span>Less food cost</span><span id="rFood">–$0.00</span></div>
-      <div class="row"><span>Less packaging</span><span id="rPack">–$0.00</span></div>
+      <div class="row"><span id="lblPack">Less packaging</span><span id="rPack">–$0.00</span></div>
       <div class="row total"><span>Left for rent, wages, power and you</span><span id="rTotal">$0.00</span></div>
 
       <div id="verdict" class="verdict ok">—</div>
       <div class="row" style="margin-top:18px"><span>Per month on this dish</span><span id="rMonth">$0.00</span></div>
+      <div class="row"><span>Cash in hand before the BAS</span><span id="rCash">$0.00</span></div>
       <div class="row"><span>Price needed to break even</span><span id="rBreak">$0.00</span></div>
     </div>
   </div>
@@ -127,10 +135,16 @@
   </div>
 
   <p class="note">
-    <strong>Why the numbers surprise people.</strong> On a $24 dish at 30%, the platform takes $7.20
-    and then $0.72 GST on that commission, which is money you never see either way. Add GST you
-    collected for the ATO and the food and packaging you already paid for, and a dish that looks
-    like it has a healthy markup can leave almost nothing behind.
+    <strong>Why the numbers surprise people.</strong> On a $24 dish at 30%, the platform takes $7.20.
+    If you are GST registered you pay $7.92 and claim the $0.72 back, so the commission really costs
+    you $7.20, not $7.92. Your food and packaging costs behave the same way: you claim the GST back.
+    What you cannot claim back is the $2.18 of GST you collected on the sale. That was never yours.
+    The figure on the right is what is left once all of that has settled.
+  </p>
+  <p class="note">
+    <strong>Cash and margin are not the same thing.</strong> The cash line is what sits in your
+    account after each order. The contribution line is what you keep once the BAS is lodged and the
+    credits come back. A dish can look better than it is for a quarter if you only ever watch the bank.
   </p>
   <p class="note">
     <strong>What this doesn't include.</strong> Wages, rent, power, card fees on the platform payout,
@@ -157,13 +171,29 @@
     const pack  = Math.max(0, parseFloat($("pack").value) || 0);
     const rate  = Math.min(45, Math.max(0, parseFloat($("rate").value) || 0)) / 100;
     const orders= Math.max(0, parseFloat($("orders").value) || 0);
+    const reg   = $("gstreg").checked;
 
-    const gst     = price / 11;              // GST inside the menu price
-    const netSale = price - gst;             // what the restaurant actually earns on the sale
-    const comm    = price * rate;            // commission charged on the GST-inclusive price
-    const commGst = comm * 0.10;             // GST charged on the commission
-    const contrib = netSale - comm - commGst - food - pack;
-    const margin  = netSale > 0 ? (contrib / netSale) * 100 : 0;
+    const comm = price * rate;            // charged on the GST-inclusive menu price
+
+    let gst, netSale, foodNet, packNet, commGst, contrib, cash;
+
+    if (reg){
+      // GST-registered: GST on sales is remitted, GST on inputs is claimed back.
+      gst      = price / 11;
+      netSale  = price - gst;
+      foodNet  = food / 1.1;              // food and packaging entered GST-inclusive
+      packNet  = pack / 1.1;
+      commGst  = comm * 0.10;             // recoverable input tax credit, not a cost
+      contrib  = netSale - comm - foodNet - packNet;
+      cash     = price - (comm + commGst) - food - pack;
+    } else {
+      gst = 0; netSale = price; foodNet = food; packNet = pack;
+      commGst = 0;
+      contrib = price - comm - food - pack;
+      cash = contrib;
+    }
+
+    const margin = netSale > 0 ? (contrib / netSale) * 100 : 0;
 
     $("contrib").textContent = money(contrib);
     $("contrib").className = "big " + (contrib < 0 ? "neg" : "pos");
@@ -171,36 +201,48 @@
       ? margin.toFixed(1) + "% of what you actually earn on the sale"
       : "Enter a menu price";
 
-    $("rPrice").textContent  = money(price);
-    $("rGst").textContent    = "–" + money2(gst);
-    $("rComm").textContent   = "–" + money2(comm);
-    $("rCommGst").textContent= "–" + money2(commGst);
-    $("rFood").textContent   = "–" + money2(food);
-    $("rPack").textContent   = "–" + money2(pack);
-    $("rTotal").textContent  = money(contrib);
-    $("rMonth").textContent  = money(contrib * orders);
+    $("rPrice").textContent   = money(price);
+    $("rGst").textContent     = "–" + money2(gst);
+    $("rComm").textContent    = "–" + money2(comm);
+    $("rCommGst").textContent = reg ? "+" + money2(commGst) : money2(0);
+    $("rFood").textContent    = "–" + money2(foodNet);
+    $("rPack").textContent    = "–" + money2(packNet);
+    $("rTotal").textContent   = money(contrib);
+    $("rMonth").textContent   = money(contrib * orders);
+    $("rCash").textContent    = money(cash);
 
-    // Break-even menu price: P*(10/11) - P*rate*1.1 = food + pack
-    const denom = (10/11) - (rate * 1.1);
-    const breakEven = denom > 0 ? (food + pack) / denom : NaN;
+    $("lblGst").textContent     = reg ? "Less GST collected (owed to the ATO)" : "GST not applicable";
+    $("lblCommGst").textContent = reg ? "Commission GST (claimed back)" : "No GST on commission";
+    $("lblPack").textContent    = reg ? "Less packaging (ex GST)" : "Less packaging";
+
+    // Break-even: registered -> P*10/11 - P*rate - food/1.1 - pack/1.1 = 0
+    let breakEven;
+    if (reg){
+      const denom = (10/11) - rate;
+      breakEven = denom > 0 ? ((food + pack) / 1.1) / denom : NaN;
+    } else {
+      const denom = 1 - rate;
+      breakEven = denom > 0 ? (food + pack) / denom : NaN;
+    }
     $("rBreak").textContent = isFinite(breakEven) ? money(breakEven) : "not possible";
 
     const v = $("verdict");
     if (contrib < 0){
       v.className = "verdict bad";
-      v.textContent = "At this price and commission, you are paying to sell this dish. Every order loses " + money(-contrib) + ".";
-    } else if (margin < 60){
+      v.textContent = "At this price and commission, you are paying to sell this dish. Every order loses " + money(-contrib) + " once GST is settled.";
+    } else if (margin < 55){
       v.className = "verdict bad";
       v.textContent = "This dish leaves " + margin.toFixed(0) + "% of your net sale. That has to cover wages, rent and power before it is profit.";
     } else {
       v.className = "verdict ok";
-      v.textContent = "This dish contributes " + money(contrib) + " per order, which is " + margin.toFixed(0) + "% of your net sale. Comfortable, if the commission holds.";
+      v.textContent = "This dish contributes " + money(contrib) + " per order, which is " + margin.toFixed(0) + "% of your net sale.";
     }
   }
 
   ["price","food","pack","rate","orders"].forEach(id => {
     $(id).addEventListener("input", calc);
   });
+  $("gstreg").addEventListener("change", calc);
   calc();
 </script>
 </body>
