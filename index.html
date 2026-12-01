@@ -1,0 +1,183 @@
+<!DOCTYPE html>
+<html lang="en-AU">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>After the Cut — what delivery apps actually leave you</title>
+<meta name="description" content="Work out what a dish really earns after platform commission, GST, food cost and packaging. Built for Australian restaurants.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=DM+Sans:wght@300;400;500&family=DM+Mono:wght@400&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --ink:#1C1917; --body:#44403C; --muted:#78716C; --line:#E7E5E4;
+    --paper:#FAF9F7; --card:#FFFFFF; --accent:#9A3412; --good:#166534; --bad:#B91C1C;
+  }
+  *{box-sizing:border-box}
+  body{
+    margin:0; background:var(--paper); color:var(--ink);
+    font-family:'DM Sans',system-ui,-apple-system,sans-serif; font-weight:300;
+    -webkit-font-smoothing:antialiased;
+  }
+  .wrap{max-width:880px;margin:0 auto;padding:48px 24px 96px}
+  .kicker{font-family:'DM Mono',monospace;font-size:11px;letter-spacing:.14em;text-transform:uppercase;color:var(--muted)}
+  h1{font-family:'Instrument Serif',Georgia,serif;font-weight:400;font-size:clamp(34px,6vw,58px);line-height:1.04;letter-spacing:-.01em;margin:18px 0 16px}
+  .lede{font-size:18px;line-height:1.6;color:var(--body);max-width:56ch}
+  .grid{display:grid;grid-template-columns:1fr 1fr;gap:28px;margin-top:44px;align-items:start}
+  @media(max-width:720px){.grid{grid-template-columns:1fr}}
+  .panel{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:26px}
+  label{display:block;font-size:13px;color:var(--muted);margin:0 0 6px}
+  .field{margin-bottom:18px}
+  .field:last-child{margin-bottom:0}
+  input[type=number]{
+    width:100%;padding:11px 13px;font-size:16px;font-family:'DM Mono',monospace;
+    border:1px solid var(--line);border-radius:9px;background:#FDFCFB;color:var(--ink);
+  }
+  input[type=number]:focus{outline:2px solid #E7D6C9;border-color:#D6C4B6}
+  .hint{font-size:12px;color:var(--muted);margin-top:5px}
+  .big{font-family:'Instrument Serif',Georgia,serif;font-size:52px;line-height:1;margin:6px 0 4px}
+  .big.neg{color:var(--bad)} .big.pos{color:var(--good)}
+  .sub{font-size:14px;color:var(--muted);margin-bottom:22px}
+  .row{display:flex;justify-content:space-between;gap:12px;padding:9px 0;border-top:1px solid var(--line);font-size:14px}
+  .row span:last-child{font-family:'DM Mono',monospace}
+  .row.total{border-top:1.5px solid var(--ink);font-weight:500;padding-top:12px;margin-top:4px}
+  .verdict{margin-top:20px;padding:14px 16px;border-radius:10px;font-size:14px;line-height:1.5}
+  .verdict.bad{background:#FEF2F2;color:#7F1D1D;border:1px solid #FECACA}
+  .verdict.ok{background:#F0FDF4;color:#14532D;border:1px solid #BBF7D0}
+  .note{margin-top:52px;font-size:14px;color:var(--muted);line-height:1.7;max-width:62ch}
+  .note strong{color:var(--body);font-weight:500}
+  footer{margin-top:56px;padding-top:22px;border-top:1px solid var(--line);font-size:13px;color:var(--muted);display:flex;justify-content:space-between;gap:16px;flex-wrap:wrap}
+  a{color:var(--accent)}
+  .cta{display:inline-block;margin-top:18px;background:var(--ink);color:#FAF9F7;text-decoration:none;padding:12px 20px;border-radius:9px;font-size:14px;font-weight:400}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <p class="kicker">After the Cut · for Australian restaurants</p>
+  <h1>What the delivery apps actually leave you.</h1>
+  <p class="lede">Commission is charged on the full menu price, GST included, and then GST is charged on the commission. Most menu calculators miss both. Put one dish in and see what you really keep.</p>
+
+  <div class="grid">
+    <div class="panel">
+      <div class="field">
+        <label for="price">Menu price (incl. GST)</label>
+        <input id="price" type="number" value="24" min="0" step="0.5">
+      </div>
+      <div class="field">
+        <label for="food">Food cost per serve</label>
+        <input id="food" type="number" value="7.50" min="0" step="0.25">
+      </div>
+      <div class="field">
+        <label for="pack">Packaging per order</label>
+        <input id="pack" type="number" value="1.20" min="0" step="0.10">
+      </div>
+      <div class="field">
+        <label for="rate">Platform commission</label>
+        <input id="rate" type="number" value="30" min="0" max="45" step="1">
+        <p class="hint">Percent of the menu price. Uber Eats and DoorDash sit around 30%.</p>
+      </div>
+      <div class="field">
+        <label for="orders">Delivery orders per month</label>
+        <input id="orders" type="number" value="400" min="0" step="10">
+      </div>
+    </div>
+
+    <div class="panel">
+      <p class="kicker">You keep, per order</p>
+      <div id="contrib" class="big">$0.00</div>
+      <p id="marginLine" class="sub">—</p>
+
+      <div class="row"><span>Menu price</span><span id="rPrice">$0.00</span></div>
+      <div class="row"><span>Less GST collected</span><span id="rGst">–$0.00</span></div>
+      <div class="row"><span>Less commission</span><span id="rComm">–$0.00</span></div>
+      <div class="row"><span>Less GST on commission</span><span id="rCommGst">–$0.00</span></div>
+      <div class="row"><span>Less food cost</span><span id="rFood">–$0.00</span></div>
+      <div class="row"><span>Less packaging</span><span id="rPack">–$0.00</span></div>
+      <div class="row total"><span>Left for rent, wages, power and you</span><span id="rTotal">$0.00</span></div>
+
+      <div id="verdict" class="verdict ok">—</div>
+      <div class="row" style="margin-top:18px"><span>Per month on this dish</span><span id="rMonth">$0.00</span></div>
+      <div class="row"><span>Price needed to break even</span><span id="rBreak">$0.00</span></div>
+    </div>
+  </div>
+
+  <p class="note">
+    <strong>Why the numbers surprise people.</strong> On a $24 dish at 30%, the platform takes $7.20
+    and then $0.72 GST on that commission, which is money you never see either way. Add GST you
+    collected for the ATO and the food and packaging you already paid for, and a dish that looks
+    like it has a healthy markup can leave almost nothing behind.
+  </p>
+  <p class="note">
+    <strong>What this doesn't include.</strong> Wages, rent, power, card fees on the platform payout,
+    promotions and the discounted orders the platforms run without asking. Treat this as the ceiling
+    on what a dish can contribute, not the profit.
+  </p>
+
+  <a class="cta" href="mailto:hello@axionventures.com.au?subject=After%20the%20Cut">Want this run across your whole menu?</a>
+
+  <footer>
+    <span>After the Cut, a tool by Axion Ventures · Melbourne</span>
+    <span>Figures are indicative. Your agreement with each platform governs.</span>
+  </footer>
+</div>
+
+<script>
+  const $ = (id) => document.getElementById(id);
+  const money = (n) => (n < 0 ? "–$" : "$") + Math.abs(n).toFixed(2);
+  const money2 = (n) => (n < 0 ? "–$" : "$") + Math.abs(n).toFixed(2);
+
+  function calc(){
+    const price = Math.max(0, parseFloat($("price").value) || 0);
+    const food  = Math.max(0, parseFloat($("food").value) || 0);
+    const pack  = Math.max(0, parseFloat($("pack").value) || 0);
+    const rate  = Math.min(45, Math.max(0, parseFloat($("rate").value) || 0)) / 100;
+    const orders= Math.max(0, parseFloat($("orders").value) || 0);
+
+    const gst     = price / 11;              // GST inside the menu price
+    const netSale = price - gst;             // what the restaurant actually earns on the sale
+    const comm    = price * rate;            // commission charged on the GST-inclusive price
+    const commGst = comm * 0.10;             // GST charged on the commission
+    const contrib = netSale - comm - commGst - food - pack;
+    const margin  = netSale > 0 ? (contrib / netSale) * 100 : 0;
+
+    $("contrib").textContent = money(contrib);
+    $("contrib").className = "big " + (contrib < 0 ? "neg" : "pos");
+    $("marginLine").textContent = netSale > 0
+      ? margin.toFixed(1) + "% of what you actually earn on the sale"
+      : "Enter a menu price";
+
+    $("rPrice").textContent  = money(price);
+    $("rGst").textContent    = "–" + money2(gst);
+    $("rComm").textContent   = "–" + money2(comm);
+    $("rCommGst").textContent= "–" + money2(commGst);
+    $("rFood").textContent   = "–" + money2(food);
+    $("rPack").textContent   = "–" + money2(pack);
+    $("rTotal").textContent  = money(contrib);
+    $("rMonth").textContent  = money(contrib * orders);
+
+    // Break-even menu price: P*(10/11) - P*rate*1.1 = food + pack
+    const denom = (10/11) - (rate * 1.1);
+    const breakEven = denom > 0 ? (food + pack) / denom : NaN;
+    $("rBreak").textContent = isFinite(breakEven) ? money(breakEven) : "not possible";
+
+    const v = $("verdict");
+    if (contrib < 0){
+      v.className = "verdict bad";
+      v.textContent = "At this price and commission, you are paying to sell this dish. Every order loses " + money(-contrib) + ".";
+    } else if (margin < 60){
+      v.className = "verdict bad";
+      v.textContent = "This dish leaves " + margin.toFixed(0) + "% of your net sale. That has to cover wages, rent and power before it is profit.";
+    } else {
+      v.className = "verdict ok";
+      v.textContent = "This dish contributes " + money(contrib) + " per order, which is " + margin.toFixed(0) + "% of your net sale. Comfortable, if the commission holds.";
+    }
+  }
+
+  ["price","food","pack","rate","orders"].forEach(id => {
+    $(id).addEventListener("input", calc);
+  });
+  calc();
+</script>
+</body>
+</html>
